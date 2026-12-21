@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entradas Masivas — Plataforma de venta de entradas</title>
+<style>
+  :root {
+    --primary: #6d28d9;
+    --primary-hover: #5b21b6;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --dark: #0f172a;
+    --green: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--border); height:64px; display:flex; align-items:center; justify-content:space-between; padding:0 24px; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; cursor:pointer; }
+  .logo-badge { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#7c3aed,#db2777); display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; }
+  nav { display:flex; align-items:center; gap:18px; font-size:14px; font-weight:500; color:#334155; }
+  nav a { cursor:pointer; text-decoration:none; color:inherit; }
+  nav a:hover { color:var(--primary); }
+  .header-right { display:flex; align-items:center; gap:10px; }
+  .btn { border:0; border-radius:10px; padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer; transition:.15s; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:var(--primary-hover); }
+  .btn-ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
+  .btn-ghost:hover { background:#f1f5f9; }
+  .btn-lg { padding:13px 22px; font-size:15px; border-radius:12px; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .hero { background:radial-gradient(circle at 70% 40%, #166534 0%, #052e16 45%, #090d16 100%); color:#fff; padding:64px 24px 96px; }
+  .hero-inner { max-width:1120px; margin:0 auto; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.12); font-size:12px; font-weight:600; margin-bottom:14px; }
+  .hero h1 { font-size:48px; margin:0 0 8px; letter-spacing:-.02em; }
+  .hero p { font-size:18px; color:rgba(255,255,255,.8); margin:0 0 24px; }
+  .hero-actions { display:flex; align-items:center; gap:18px; }
+  .search-wrap { max-width:1120px; margin:-48px auto 32px; padding:0 24px; position:relative; z-index:5; }
+  .search-card { background:#fff; border-radius:20px; padding:24px; box-shadow:0 16px 40px rgba(15,23,42,.08); border:1px solid var(--border); }
+  .search-card h2 { margin:0 0 4px; font-size:20px; }
+  .search-meta { font-size:13px; color:var(--muted); margin-bottom:16px; }
+  .search-row { display:flex; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .search-input { flex:1; min-width:220px; padding:12px 16px; border:1px solid var(--border); border-radius:12px; font-size:14px; }
+  .cats { display:flex; gap:8px; flex-wrap:wrap; }
+  .cat-btn { padding:7px 14px; border-radius:999px; border:1px solid var(--border); background:#fff; font-size:13px; font-weight:600; cursor:pointer; color:#334155; }
+  .cat-btn.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .container { max-width:1120px; margin:0 auto 60px; padding:0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+  .ev-card { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; transition:.15s; }
+  .ev-card:hover { transform:translateY(-2px); box-shadow:0 12px 24px rgba(15,23,42,.06); }
+  .ev-banner { height:130px; padding:14px; color:#fff; display:flex; align-items:flex-start; }
+  .t-futbol { background:linear-gradient(135deg,#064e3b,#0f172a); }
+  .t-futbol2 { background:linear-gradient(135deg,#0c4a6e,#0f172a); }
+  .t-concierto { background:linear-gradient(135deg,#4c1d95,#1e1b4b); }
+  .t-teatro { background:linear-gradient(135deg,#881337,#1f2937); }
+  .t-carrera { background:linear-gradient(135deg,#9a3412,#1c1917); }
+  .ev-body { padding:16px; flex:1; display:flex; flex-direction:column; }
+  .ev-body h3 { margin:0 0 4px; font-size:18px; }
+  .ev-sub { font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .ev-info { font-size:13px; color:#475569; margin-bottom:14px; }
+  .ev-foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; }
+  .price { font-weight:800; font-size:16px; }
+  /* Stepper */
+  .stepper { display:flex; justify-content:center; gap:20px; margin:24px auto 0; font-size:13px; font-weight:600; color:var(--muted); }
+  .step { display:flex; align-items:center; gap:6px; }
+  .step.active { color:var(--primary); }
+  .step.done { color:#059669; }
+  .step span { width:24px; height:24px; border-radius:50%; background:#e2e8f0; display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+  .step.active span { background:var(--primary); color:#fff; }
+  .step.done span { background:#10b981; color:#fff; }
+  /* Sala de espera tipo Ticketmaster */
+  .sala-box { max-width:560px; margin:28px auto; background:#fff; border-radius:24px; padding:36px; text-align:center; box-shadow:0 16px 40px rgba(15,23,42,.08); border:1px solid var(--border); }
+  .circle { width:144px; height:144px; margin:20px auto; border-radius:50%; border:10px solid #ede9fe; border-top-color:var(--primary); display:flex; flex-direction:column; align-items:center; justify-content:center; animation:pulseRing 2s infinite; }
+  @keyframes pulseRing { 0%,100% { box-shadow:0 0 0 0 rgba(109,40,217,.18); } 50% { box-shadow:0 0 0 12px rgba(109,40,217,0); } }
+  .circle strong { font-size:44px; line-height:1; color:var(--primary); }
+  .progress-track { width:100%; height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:16px 0; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,#7c3aed,#ec4899); transition:width .6s ease; }
+  .sala-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0; }
+  .stat { background:#f8fafc; border-radius:12px; padding:12px; border:1px solid var(--border); }
+  .stat strong { display:block; font-size:18px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  /* Mapa de asientos tipo Ticketmaster */
+  .seat-layout { max-width:1120px; margin:24px auto 60px; padding:0 24px; display:grid; grid-template-columns:1fr 330px; gap:24px; align-items:start; }
+  .map-card { background:#fff; border:1px solid var(--border); border-radius:20px; padding:24px; }
+  .stage { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; text-align:center; padding:14px; border-radius:10px 10px 40px 40px; font-weight:800; letter-spacing:.15em; font-size:13px; margin:0 auto 22px; max-width:85%; box-shadow:0 8px 20px rgba(15,23,42,.2); }
+  .legend { display:flex; justify-content:center; gap:18px; font-size:12px; color:#475569; margin-bottom:18px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:6px; }
+  .dot { width:14px; height:14px; border-radius:4px; display:inline-block; }
+  .sector-block { margin-bottom:18px; padding:12px; border-radius:14px; border:1px solid var(--border); background:#f8fafc; }
+  .sector-title { display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:10px; }
+  .seat-row { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:6px; }
+  .row-lbl { width:20px; font-size:11px; font-weight:700; color:var(--muted); text-align:center; }
+  .seat { width:28px; height:26px; border-radius:6px 6px 3px 3px; border:1px solid #cbd5e1; background:#fff; font-size:10px; font-weight:700; color:#334155; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.12s; }
+  .seat:hover:not(:disabled) { border-color:var(--primary); transform:scale(1.1); }
+  .seat.vip { border-color:#d97706; background:#fffbeb; color:#92400e; }
+  .seat.platea { border-color:#2563eb; background:#eff6ff; color:#1e40af; }
+  .seat.general { border-color:#7c3aed; background:#f5f3ff; color:#5b21b6; }
+  .seat.selected { background:var(--primary) !important; border-color:var(--primary) !important; color:#fff !important; transform:scale(1.08); }
+  .seat.taken { background:#cbd5e1 !important; border-color:#94a3b8 !important; color:#64748b !important; cursor:not-allowed; }
+  .summary-card { background:#fff; border:1px solid var(--border); border-radius:20px; padding:22px; position:sticky; top:84px; box-shadow:0 12px 30px rgba(15,23,42,.06); }
+  .sel-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  /* Paneles / Tickets */
+  .panel { background:#fff; border:1px solid var(--border); border-radius:18px; padding:28px; max-width:760px; margin:32px auto; }
+  .ticket { display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:14px; background:#fff; gap:16px; }
+  .qr-box { font-family:monospace; background:#0f172a; color:#fff; padding:12px 16px; border-radius:10px; font-weight:700; letter-spacing:1px; text-align:center; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .b-ok { background:#d1fae5; color:#065f46; }
+  .b-warn { background:#fef3c7; color:#92400e; }
+  .admin-layout { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 64px); }
+  .sidebar { background:#0f172a; color:#e2e8f0; padding:20px 14px; }
+  .sidebar a { display:block; padding:10px 12px; border-radius:8px; cursor:pointer; font-size:14px; margin-bottom:4px; }
+  .sidebar a:hover, .sidebar a.active { background:#1e293b; color:#fff; }
+  .admin-main { padding:28px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi { background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px; }
+  .kpi span { font-size:12px; color:var(--muted); }
+  .kpi strong { display:block; font-size:24px; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; border:1px solid var(--border); }
+  th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--border); font-size:13px; }
+  th { background:#f8fafc; color:var(--muted); font-weight:600; }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:50; }
+  .modal { background:#fff; width:100%; max-width:400px; border-radius:18px; padding:28px; }
+  .modal h3 { margin:0 0 14px; }
+  .modal input { width:100%; padding:11px 14px; border:1px solid var(--border); border-radius:10px; margin-bottom:12px; font-size:14px; }
+  .hidden { display:none !important; }
+  @media (max-width:900px) { .seat-layout { grid-template-columns:1fr; } .admin-layout { grid-template-columns:1fr; } .hero h1 { font-size:34px; } nav { display:none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="showView('home')">
+    <div class="logo-badge">🎟</div>
+    <span>Entradas Masivas</span>
+  </div>
+  <nav>
+    <a onclick="showView('home')">Explorar</a>
+    <a onclick="filterCat('Conciertos')">Conciertos</a>
+    <a onclick="filterCat('Fútbol')">Fútbol</a>
+    <a onclick="filterCat('Carreras')">Carreras</a>
+    <a onclick="openMisEntradas()" id="navEntradas" class="hidden">Mis entradas</a>
+    <a onclick="openValidar()" id="navValidar" class="hidden">Control de acceso</a>
+    <a onclick="openAdmin()" id="navAdmin" class="hidden">Panel Admin</a>
+  </nav>
+  <div class="header-right" id="authButtons">
+    <button class="btn btn-ghost" onclick="openModal('login')">Ingresar</button>
+    <button class="btn btn-primary" onclick="openModal('registro')">Crear cuenta</button>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Ingresar</h3>
+    <form id="authForm">
+      <input id="fNombre" placeholder="Nombre completo" class="hidden">
+      <input id="fEmail" type="email" placeholder="Correo electrónico" required>
+      <input id="fPass" type="password" placeholder="Contraseña" required>
+      <div id="authErr" style="color:#dc2626;font-size:13px;margin-bottom:8px;"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Continuar</button>
+      <button type="button" class="btn btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal()">Cancelar</button>
+    </form>
+    <div style="margin-top:14px;font-size:12px;color:#64748b;line-height:1.6;">
+      <strong>Cuentas demo:</strong><br>
+      Comprador: <code>ana@entradas.local</code> / <code>Ana123!</code><br>
+      Validador: <code>validador@entradas.local</code> / <code>Valida123!</code><br>
+      Admin: <code>admin@entradas.local</code> / <code>Admin123!</code>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  token: sessionStorage.getItem('em_token'),
+  user: JSON.parse(sessionStorage.getItem('em_user') || 'null'),
+  eventos: [],
+  categoria: 'Todos',
+  q: '',
+  salaTimer: null,
+  salaInicioPos: 8,
+  tokenAdmision: null,
+  selectedSeats: [],
+  asientosData: [],
+  eventoActual: null,
+  modalMode: 'login'
+};
+
+const api = async (path, opts = {}) => {
+  const headers = {'Content-Type':'application/json', ...(opts.headers || {})};
+  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  const res = await fetch(path, {...opts, headers});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
+  return data;
+};
+
+function renderStepper(stepNum) {
+  const labels = ['Sala de espera', 'Elegir asientos', 'Pago', 'Entradas'];
+  return `<div class="stepper">${labels.map((l, i) => {
+    const n = i + 1;
+    const cls = n < stepNum ? 'done' : (n === stepNum ? 'active' : '');
+    return `<div class="step ${cls}"><span>${n < stepNum ? '✓' : n}</span> ${l}</div>`;
+  }).join('')}</div>`;
+}
+
+function updateHeader() {
+  const box = document.getElementById('authButtons');
+  document.getElementById('navEntradas').classList.toggle('hidden', !state.user);
+  document.getElementById('navValidar').classList.toggle('hidden', !(state.user && ['VALIDADOR','ADMIN'].includes(state.user.rol)));
+  document.getElementById('navAdmin').classList.toggle('hidden', !(state.user && state.user.rol === 'ADMIN'));
+  if (state.user) {
+    box.innerHTML = `<span style="font-size:13px;font-weight:600;">${state.user.nombre} (${state.user.rol})</span>
+      <button class="btn btn-ghost" onclick="logout()">Salir</button>`;
+  } else {
+    box.innerHTML = `<button class="btn btn-ghost" onclick="openModal('login')">Ingresar</button>
+      <button class="btn btn-primary" onclick="openModal('registro')">Crear cuenta</button>`;
+  }
+}
+
+function openModal(mode) {
+  state.modalMode = mode;
+  document.getElementById('modalTitle').textContent = mode === 'login' ? 'Ingresar' : 'Crear cuenta';
+  document.getElementById('fNombre').classList.toggle('hidden', mode === 'login');
+  document.getElementById('authErr').textContent = '';
+  document.getElementById('modalBg').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
+function logout() {
+  sessionStorage.clear(); state.token = null; state.user = null; updateHeader(); showView('home');
+}
+
+document.getElementById('authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    if (state.modalMode === 'registro') {
+      await api('/api/auth/registro', {method:'POST', body:JSON.stringify({
+        nombre: fNombre.value, email: fEmail.value, password: fPass.value
+      })});
+    }
+    const d = await api('/api/auth/login', {method:'POST', body:JSON.stringify({
+      email: fEmail.value, password: fPass.value
+    })});
+    state.token = d.token; state.user = d.usuario;
+    sessionStorage.setItem('em_token', d.token);
+    sessionStorage.setItem('em_user', JSON.stringify(d.usuario));
+    updateHeader(); closeModal();
+  } catch (err) {
+    document.getElementById('authErr').textContent = err.message;
+  }
+};
+
+async function loadEventos() {
+  const qs = new URLSearchParams();
+  if (state.categoria !== 'Todos') qs.set('categoria', state.categoria);
+  if (state.q) qs.set('q', state.q);
+  state.eventos = await api('/api/eventos?' + qs.toString());
+}
+
+async function filterCat(cat) {
+  state.categoria = cat;
+  await showView('home');
+}
+
+async function showView(name) {
+  if (state.salaTimer) { clearInterval(state.salaTimer); state.salaTimer = null; }
+  const app = document.getElementById('app');
+  if (name === 'home') {
+    await loadEventos();
+    const totalDisp = state.eventos.reduce((a,e) => a + e.cupos_disponibles, 0);
+    const heroEv = state.eventos.find(e => e.destacado) || state.eventos[0];
+    const cats = ['Todos','Conciertos','Fútbol','Carreras','Teatro'];
+    app.innerHTML = `
+      <section class="hero">
+        <div class="hero-inner">
+          <div class="pill">● ${heroEv ? heroEv.categoria : 'Eventos'}</div>
+          <h1>${heroEv ? heroEv.titulo : 'Entradas Masivas'}</h1>
+          <p>${heroEv ? heroEv.subtitulo + ' · ' + heroEv.fecha_texto + ' · ' + heroEv.recinto : ''}</p>
+          <div class="hero-actions">
+            ${heroEv ? `<button class="btn btn-primary btn-lg" onclick="entrarSala('${heroEv.id}')">Comprar entradas →</button>
+            <span>Desde <strong>${(heroEv.precio_min/100).toFixed(2)} US$</strong></span>` : ''}
+          </div>
+        </div>
+      </section>
+      <div class="search-wrap">
+        <div class="search-card">
+          <h2>¿Qué quieres vivir?</h2>
+          <div class="search-meta">${state.eventos.length} eventos en venta · ${totalDisp.toLocaleString()} entradas disponibles ahora</div>
+          <div class="search-row">
+            <input class="search-input" id="searchBox" placeholder="Busca por evento, artista, equipo o recinto..." value="${state.q}">
+            <button class="btn btn-primary" onclick="state.q=document.getElementById('searchBox').value; showView('home')">Buscar</button>
+          </div>
+          <div class="cats">
+            ${cats.map(c => `<button class="cat-btn ${state.categoria===c?'active':''}" onclick="filterCat('${c}')">${c}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="container">
+        <div class="grid">
+          ${state.eventos.map(ev => `
+            <div class="ev-card">
+              <div class="ev-banner t-${ev.tema}"><span class="pill">${ev.categoria}</span></div>
+              <div class="ev-body">
+                <h3>${ev.titulo}</h3>
+                <div class="ev-sub">${ev.subtitulo}</div>
+                <div class="ev-info">${ev.fecha_texto}<br>${ev.recinto}, ${ev.ciudad} · <strong>${ev.cupos_disponibles}</strong> disp.</div>
+                <div class="ev-foot">
+                  <span class="price">Desde ${(ev.precio_min/100).toFixed(2)} US$</span>
+                  <button class="btn btn-primary" onclick="entrarSala('${ev.id}')">Comprar</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+}
+
+async function entrarSala(eventoId) {
+  if (!state.user) { openModal('login'); return; }
+  const d = await api(`/api/sala/${eventoId}/unirse`, {method:'POST'});
+  if (d.estado === 'ADMITIDO') {
+    state.tokenAdmision = d.token_admision;
+    renderMapaAsientos(eventoId);
+    return;
+  }
+  state.salaInicioPos = d.posicion;
+  renderSala(eventoId, d);
+  state.salaTimer = setInterval(async () => {
+    const s = await api(`/api/sala/${eventoId}/estado`);
+    if (s.estado === 'ADMITIDO') {
+      clearInterval(state.salaTimer); state.salaTimer = null;
+      state.tokenAdmision = s.token_admision;
+      renderMapaAsientos(eventoId);
+    } else {
+      renderSala(eventoId, s);
+    }
+  }, 1000);
+}
+
+function renderSala(eventoId, s) {
+  const pct = Math.min(95, Math.max(8, Math.round(((state.salaInicioPos - s.posicion) / Math.max(1, state.salaInicioPos)) * 100)));
+  document.getElementById('app').innerHTML = `
+    ${renderStepper(1)}
+    <div class="sala-box">
+      <div style="font-size:12px;font-weight:700;color:var(--primary);letter-spacing:.08em;">SALA DE ESPERA VIRTUAL · FILA TIPO TICKETMASTER</div>
+      <h2 style="margin:8px 0 4px;">¡Estás en la fila!</h2>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Cuando sea tu turno entrarás automáticamente a elegir tus asientos.</p>
+      <div class="circle"><span style="font-size:11px;color:var(--muted);font-weight:600;">TU LUGAR</span><strong>${s.posicion}</strong></div>
+      <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
+      <div class="sala-stats">
+        <div class="stat"><strong>${s.personas_delante}</strong><span>delante de ti</span></div>
+        <div class="stat"><strong>${s.total_en_cola || s.posicion}</strong><span>en total</span></div>
+        <div class="stat"><strong>~${s.estimado_seg}s</strong><span>tiempo est.</span></div>
+      </div>
+      <p style="font-size:12px;color:#64748b;margin-top:16px;">🟢 Tu lugar está guardado. Esta página se actualiza sola; no recargues.</p>
+    </div>`;
+}
+
+async function renderMapaAsientos(eventoId) {
+  const [ev, asientos] = await Promise.all([
+    api(`/api/eventos/${eventoId}`),
+    api(`/api/eventos/${eventoId}/asientos`)
+  ]);
+  state.eventoActual = ev;
+  state.asientosData = asientos;
+  state.selectedSeats = [];
+  pintarMapa();
+}
+
+function toggleSeat(seatId) {
+  const idx = state.selectedSeats.indexOf(seatId);
+  if (idx >= 0) {
+    state.selectedSeats.splice(idx, 1);
+  } else {
+    if (state.selectedSeats.length >= 6) {
+      alert('Puedes elegir hasta 6 asientos por compra.');
+      return;
+    }
+    state.selectedSeats.push(seatId);
+  }
+  pintarMapa();
+}
+
+function pintarMapa() {
+  const ev = state.eventoActual;
+  const sectores = ['VIP', 'Platea', 'General'];
+  const sectorHtml = sectores.map(sec => {
+    const items = state.asientosData.filter(a => a.sector === sec);
+    if (!items.length) return '';
+    const filas = [...new Set(items.map(a => a.fila))];
+    const precio = (items[0].precio / 100).toFixed(2);
+    const disp = items.filter(a => a.estado === 'DISPONIBLE').length;
+    return `
+      <div class="sector-block">
+        <div class="sector-title">
+          <span>${sec}</span>
+          <span>${precio} US$ · <span style="color:var(--muted);font-weight:500;">${disp} disp.</span></span>
+        </div>
+        ${filas.map(f => {
+          const rowSeats = items.filter(a => a.fila === f);
+          return `<div class="seat-row">
+            <span class="row-lbl">${f}</span>
+            ${rowSeats.map(a => {
+              const sel = state.selectedSeats.includes(a.id);
+              const taken = a.estado !== 'DISPONIBLE';
+              const secCls = sec.toLowerCase();
+              return `<button class="seat ${secCls} ${sel?'selected':''} ${taken?'taken':''}"
+                ${taken?'disabled':`onclick="toggleSeat('${a.id}')"`}
+                title="${sec} Fila ${a.fila} Asiento ${a.numero} — ${(a.precio/100).toFixed(2)} US$">${a.numero}</button>`;
+            }).join('')}
+            <span class="row-lbl">${f}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+
+  const selObjs = state.selectedSeats.map(id => state.asientosData.find(a => a.id === id)).filter(Boolean);
+  const total = selObjs.reduce((s, a) => s + a.precio, 0);
+
+  document.getElementById('app').innerHTML = `
+    ${renderStepper(2)}
+    <div class="seat-layout">
+      <div class="map-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h2 style="margin:0;">${ev.titulo}</h2>
+            <span style="font-size:13px;color:var(--muted);">${ev.fecha_texto} · ${ev.recinto}, ${ev.ciudad}</span>
+          </div>
+          <span class="badge b-ok">✓ Turno admitido</span>
+        </div>
+        <div class="stage">${ev.categoria === 'Fútbol' ? 'CANCHA / TERRENO DE JUEGO' : 'ESCENARIO PRINCIPAL'}</div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:#fffbeb;border:1px solid #d97706;"></span> VIP</div>
+          <div class="legend-item"><span class="dot" style="background:#eff6ff;border:1px solid #2563eb;"></span> Platea</div>
+          <div class="legend-item"><span class="dot" style="background:#f5f3ff;border:1px solid #7c3aed;"></span> General</div>
+          <div class="legend-item"><span class="dot" style="background:#6d28d9;"></span> Tu selección</div>
+          <div class="legend-item"><span class="dot" style="background:#cbd5e1;"></span> Ocupado</div>
+        </div>
+        ${sectorHtml}
+      </div>
+      <div class="summary-card">
+        <h3 style="margin:0 0 12px;">Tu selección (${selObjs.length}/6)</h3>
+        ${selObjs.length === 0 ? '<p style="font-size:13px;color:var(--muted);">Haz clic en los asientos del mapa para agregarlos a tu compra.</p>' :
+          selObjs.map(a => `<div class="sel-item">
+            <div><strong>${a.sector}</strong><br><span style="color:var(--muted);font-size:12px;">Fila ${a.fila} · Asiento ${a.numero}</span></div>
+            <div style="display:flex;align-items:center;gap:8px;"><strong>${(a.precio/100).toFixed(2)} US$</strong>
+              <button style="border:0;background:none;color:#dc2626;cursor:pointer;font-weight:700;" onclick="toggleSeat('${a.id}')">×</button>
+            </div>
+          </div>`).join('')}
+        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;margin:18px 0;">
+          <span>Total</span><span>${(total/100).toFixed(2)} US$</span>
+        </div>
+        <button class="btn btn-primary btn-lg" style="width:100%;" ${selObjs.length===0?'disabled':''} onclick="reservarAsientos()">
+          Reservar ${selObjs.length} ${selObjs.length===1?'entrada':'entradas'} →
+        </button>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;">Al reservar, tus asientos quedan apartados por 5 minutos mientras realizas el pago.</p>
+      </div>
+    </div>`;
+}
+
+async function reservarAsientos() {
+  try {
+    const key = 'idem-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    const r = await api('/api/reservas', {
+      method:'POST',
+      headers:{'Idempotency-Key': key},
+      body: JSON.stringify({
+        evento_id: state.eventoActual.id,
+        asiento_ids: state.selectedSeats,
+        token_admision: state.tokenAdmision
+      })
+    });
+    document.getElementById('app').innerHTML = `
+      ${renderStepper(3)}
+      <div class="panel">
+        <span class="badge b-warn">Reserva temporal activa · 5:00 min</span>
+        <h2 style="margin:12px 0 6px;">${r.evento_titulo}</h2>
+        <ul style="padding-left:18px;color:#334155;font-size:14px;">
+          ${r.asientos.map(l => `<li>${l}</li>`).join('')}
+        </ul>
+        <p style="font-size:18px;">Total a pagar: <strong>${(r.total/100).toFixed(2)} US$</strong></p>
+        <p style="font-size:13px;color:var(--muted);">Serás redirigido a la página segura del proveedor de pagos (simulado). La compra se confirma únicamente mediante webhook firmado HMAC-SHA256.</p>
+        <button class="btn btn-primary btn-lg" onclick="irAPasarela('${r.id}')">Pagar ${(r.total/100).toFixed(2)} US$ →</button>
+      </div>`;
+  } catch (err) {
+    alert(err.message);
+    renderMapaAsientos(state.eventoActual.id);
+  }
+}
+
+async function irAPasarela(reservaId) {
+  const c = await api('/api/compras', {method:'POST', body:JSON.stringify({reserva_id: reservaId})});
+  window.location.href = c.checkout_url;
+}
+
+async function verSeguimientoCompra(compraId) {
+  if (!state.user) { openModal('login'); return; }
+  const app = document.getElementById('app');
+  const render = async () => {
+    const c = await api(`/api/compras/${compraId}`);
+    if (c.estado === 'PENDIENTE') {
+      app.innerHTML = `${renderStepper(3)}<div class="panel"><h2>Confirmando tu pago con el proveedor...</h2>
+        <p style="color:var(--muted);">Esperando el aviso firmado (webhook HMAC-SHA256) de la pasarela.</p></div>`;
+      setTimeout(render, 1200);
+    } else if (c.estado === 'PAGADA') {
+      app.innerHTML = `${renderStepper(4)}<div class="panel">
+        <span class="badge b-ok">✓ Compra confirmada</span>
+        <h2 style="margin:10px 0 4px;">${c.evento_titulo}</h2>
+        <p style="color:var(--muted);font-size:14px;">Importe: ${(c.total/100).toFixed(2)} US$ · Tarjeta •••• ${c.tarjeta_ult4 || '0000'}</p>
+        <h3 style="margin-top:24px;">Tus entradas</h3>
+        ${c.entradas.map(t => `<div class="ticket">
+          <div><strong>${c.evento_titulo}</strong><br>
+            <span style="font-size:13px;color:var(--primary);font-weight:600;">${t.asiento_label}</span><br>
+            <span style="font-size:13px;color:var(--muted);">${c.fecha_texto} · ${c.recinto}</span></div>
+          <div class="qr-box">${t.codigo}</div>
+        </div>`).join('')}
+        <button class="btn btn-primary" onclick="openMisEntradas()">Ver en Mis entradas</button>
+      </div>`;
+    } else {
+      app.innerHTML = `<div class="panel"><h2>Pago rechazado</h2><p>Los asientos fueron liberados automáticamente.</p>
+        <button class="btn btn-primary" onclick="showView('home')">Volver a cartelera</button></div>`;
+    }
+  };
+  render();
+}
+
+async function openMisEntradas() {
+  const rows = await api('/api/entradas');
+  document.getElementById('app').innerHTML = `
+    <div class="panel">
+      <h2>Mis entradas</h2>
+      ${rows.length === 0 ? '<p style="color:var(--muted);">Aún no tienes entradas emitidas.</p>' : rows.map(t => `
+        <div class="ticket">
+          <div>
+            <span class="badge ${t.estado==='VALIDA'?'b-ok':'b-warn'}">${t.estado}</span>
+            <h3 style="margin:6px 0 2px;">${t.evento_titulo}</h3>
+            <span style="font-size:13px;color:var(--primary);font-weight:600;">${t.asiento_label}</span><br>
+            <span style="font-size:13px;color:var(--muted);">${t.fecha_texto} · ${t.recinto}, ${t.ciudad}</span>
+          </div>
+          <div class="qr-box">${t.codigo}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function openValidar() {
+  document.getElementById('app').innerHTML = `
+    <div class="panel">
+      <h2>Control de acceso (Validar QR)</h2>
+      <p style="font-size:13px;color:var(--muted);">Cada entrada permite un único ingreso.</p>
+      <div style="display:flex;gap:10px;margin:16px 0;">
+        <input id="qrInput" class="search-input" placeholder="Ej. EM-XXXX-XXXX-XXXX">
+        <button class="btn btn-primary" onclick="ejecutarValidacion()">Validar</button>
+      </div>
+      <div id="valResult"></div>
+    </div>`;
+}
+
+async function ejecutarValidacion() {
+  const res = await api('/api/validaciones', {method:'POST', body:JSON.stringify({codigo: qrInput.value})});
+  document.getElementById('valResult').innerHTML = `
+    <div style="padding:18px;border-radius:12px;background:${res.permitido?'#d1fae5':'#fee2e2'};color:${res.permitido?'#065f46':'#991b1b'};font-weight:700;">
+      ${res.permitido ? '✓ ' : '⚠ '}${res.mensaje} ${res.evento ? '— ' + res.evento : ''} ${res.asiento ? '(' + res.asiento + ')' : ''}
+    </div>`;
+}
+
+async function openAdmin() {
+  const d = await api('/api/admin/ventas');
+  document.getElementById('app').innerHTML = `
+    <div class="admin-layout">
+      <aside class="sidebar">
+        <a class="active" onclick="openAdmin()">Panel</a>
+        <a onclick="openValidar()">Control de acceso</a>
+        <a onclick="showView('home')">Ver sitio público</a>
+      </aside>
+      <div class="admin-main">
+        <h2 style="margin-top:0;">Hola, Administración</h2>
+        <div class="kpis">
+          <div class="kpi"><span>Ingresos</span><strong>${(d.ingresos_minor/100).toFixed(2)} US$</strong></div>
+          <div class="kpi"><span>Compras pagadas</span><strong>${d.compras_pagadas}</strong></div>
+          <div class="kpi"><span>Entradas emitidas</span><strong>${d.entradas_emitidas}</strong></div>
+          <div class="kpi"><span>En sala de espera</span><strong>${d.sala_esperando} / ${d.sala_admitidos} adm.</strong></div>
+        </div>
+        <h3>Últimas compras</h3>
+        <table>
+          <thead><tr><th>Compra</th><th>Comprador</th><th>Evento</th><th>Estado</th><th>Importe</th></tr></thead>
+          <tbody>
+            ${d.ultimas_compras.map(c => `<tr>
+              <td>${c.id}</td><td>${c.email}</td><td>${c.evento}</td>
+              <td><span class="badge ${c.estado==='PAGADA'?'b-ok':'b-warn'}">${c.estado}</span></td>
+              <td>${(c.total/100).toFixed(2)} US$</td>
+            </tr>`).join('') || '<tr><td colspan="5">Sin compras aún.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+updateHeader();
+const params = new URLSearchParams(window.location.search);
+if (params.get('compra')) {
+  verSeguimientoCompra(params.get('compra'));
+} else {
+  showView('home');
+}
+</script>
+</body>
+</html>
