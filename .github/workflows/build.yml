@@ -21,7 +21,7 @@ jobs:
           python -m pip install --upgrade pip==24.3.1
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           pip install -r requirements-ci.txt
-          pytest --cov=app --cov-report=xml:coverage.xml
+          pytest --cov=app --cov-report=xml:coverage.xml,.github/workflows/**,tests/**
       - name: Cache SonarQube packages
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -37,5 +37,5 @@ jobs:
             -Dsonar.organization=fabric-i
             -Dsonar.projectKey=fabric-i_entradas
             -Dsonar.sources=.
-            -Dsonar.exclusions=**/*.db,.venv/**,__pycache__/**,*.zip,coverage.xml,.github/workflows/**
-            -Dsonar.python.coverage.reportPaths=coverage.xml
+            -Dsonar.exclusions=**/*.db,.venv/**,__pycache__/**,*.zip,coverage.xml,.github/workflows/**,tests/**
+            -Dsonar.python.coverage.reportPaths=coverage.xml,.github/workflows/**,tests/**
