@@ -3,34 +3,54 @@ from fastapi import HTTPException
 import app
 
 
+class _FakeCursor:
+    def __init__(self, row):
+        self._row = row
+
+    def fetchone(self):
+        return self._row
+
+
+class _FakeConn:
+    def __init__(self, row):
+        self._row = row
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+    def execute(self, query, params=()):
+        return _FakeCursor(self._row)
+
+
 def test_pasarela_checkout_page_id_invalido():
-    with pytest.raises(HTTPException) as exc_info:
-        app.pasarela_checkout_page("id malo!!")
-    assert exc_info.value.status_code == 400
+    with pytest.raises(HTTPException) as exc:
+        app.pasarela_checkout_page("bad/id<script>")
+    assert exc.value.status_code == 400
 
 
-def test_pasarela_checkout_page_valida_y_no_encontrada(monkeypatch):
-    class FakeConn:
-        def __init__(self, row):
-            self.row = row
-        def __enter__(self):
-            return self
-        def __exit__(self, *args):
-            return False
-        def execute(self, *args, **kwargs):
-            return self
-        def fetchone(self):
-            return self.row
+def test_pasarela_checkout_page_no_encontrada(monkeypatch):
+    monkeypatch.setattr(app, "get_db", lambda: _FakeConn(None))
+    with pytest.raises(HTTPException) as exc:
+        app.pasarela_checkout_page("ORD_404")
+    assert exc.value.status_code == 404
 
-    # Caso 1: compra no encontrada (404)
-    monkeypatch.setattr(app, "get_db", lambda: FakeConn(None))
-    with pytest.raises(HTTPException) as exc_info:
-        app.pasarela_checkout_page("COMPRA_404")
-    assert exc_info.value.status_code == 404
 
-    # Caso 2: compra válida (200 con HTML escapado)
-    fake_row = {"id": "COMPRA_123", "titulo": "Evento <Test>", "total": 1500}
-    monkeypatch.setattr(app, "get_db", lambda: FakeConn(fake_row))
-    resp = app.pasarela_checkout_page("COMPRA_123")
+def test_pasarela_checkout_page_ok_escapa_html(monkeypatch):
+    row = {
+        "id": "ORD_100",
+        "titulo": 'Concierto <img src=x onerror=alert(1)>',
+        "total": 2500,
+    }
+    monkeypatch.setattr(app, "get_db", lambda: _FakeConn(row))
+
+    resp = app.pasarela_checkout_page("ORD_100")
+    body = resp.body.decode("utf-8")
+
     assert resp.status_code == 200
-    assert "Evento &lt;Test&gt;" in resp.body.decode("utf-8")
+    assert "25.00 US$" in body
+    assert "ORD_100" in body
+    assert "&lt;img" in body
+    assert "<img src=x" not in body
