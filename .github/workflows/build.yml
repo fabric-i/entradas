@@ -37,5 +37,5 @@ jobs:
             -Dsonar.organization=fabric-i
             -Dsonar.projectKey=fabric-i_entradas
             -Dsonar.sources=.
-            -Dsonar.exclusions=**/*.db,.venv/**,__pycache__/**,*.zip,coverage.xml
+            -Dsonar.exclusions=**/*.db,.venv/**,__pycache__/**,*.zip,coverage.xml,.github/workflows/**
             -Dsonar.python.coverage.reportPaths=coverage.xml
