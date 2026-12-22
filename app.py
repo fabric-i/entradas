@@ -8,6 +8,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import re
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -729,6 +730,9 @@ async def webhook_pago(
 
 @app.get("/pasarela/checkout/{compra_id}", response_class=HTMLResponse)
 def pasarela_checkout_page(compra_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", compra_id):
+        raise HTTPException(status_code=400, detail="ID de compra inválido")
+
     with get_db() as conn:
         c = conn.execute(
             "SELECT c.*, e.titulo FROM compras c JOIN eventos e ON e.id = c.evento_id WHERE c.id = ?",
