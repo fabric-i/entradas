@@ -1,4 +1,5 @@
 import hashlib
+import html
 import hmac
 import json
 import os
@@ -735,8 +736,13 @@ def pasarela_checkout_page(compra_id: str):
         ).fetchone()
     if not c:
         raise HTTPException(status_code=404, detail="Sesión de pago no encontrada")
+
     monto = f"{c['total']/100:.2f}"
-    html = f"""<!DOCTYPE html>
+    titulo_seguro = html.escape(str(c["titulo"]))
+    compra_id_texto = html.escape(str(c["id"]))
+    compra_id_js = json.dumps(str(compra_id))
+
+    html_doc = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -761,7 +767,7 @@ def pasarela_checkout_page(compra_id: str):
 <div class="topbar">ENTORNO SIMULADO · No ingreses tarjetas reales · No se realizan cobros</div>
 <div class="card">
   <h1>Pago seguro (simulado)</h1>
-  <div class="sub">Comercio: Entradas Masivas — {c['titulo']} · Compra {c['id']}</div>
+  <div class="sub">Comercio: Entradas Masivas — {titulo_seguro} · Compra {compra_id_texto}</div>
   <div class="monto">{monto} US$</div>
   <form id="f">
     <label>Número de tarjeta</label>
@@ -780,18 +786,20 @@ def pasarela_checkout_page(compra_id: str):
   </div>
 </div>
 <script>
+const compraId = {compra_id_js};
+const compraParam = encodeURIComponent(compraId);
 f.onsubmit = async (e) => {{
   e.preventDefault();
   btn.disabled = true; btn.textContent = 'Procesando...';
-  await fetch('/pasarela/checkout/{compra_id}/pagar', {{
+  await fetch(`/pasarela/checkout/${{compraParam}}/pagar`, {{
     method:'POST', headers:{{'Content-Type':'application/json'}},
     body: JSON.stringify({{numero_tarjeta: num.value, vencimiento: exp.value, cvc: cvc.value}})
   }});
-  window.location.href = '/?compra={compra_id}&retorno=pasarela';
+  window.location.href = `/?compra=${{compraParam}}&retorno=pasarela`;
 }};
 </script>
 </body></html>"""
-    return HTMLResponse(html)
+    return HTMLResponse(html_doc)
 
 
 @app.post("/pasarela/checkout/{compra_id}/pagar")
